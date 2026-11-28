@@ -42,6 +42,8 @@ static class NotificationRecipientsChecks
         check(result.UserRecipients.Single(r => r.UserId == 10).PhoneNumber == "999999999" && result.EmergencyContacts.Single().PhoneNumber == "988888888",
             "notification recipients preserve user phones and emergency contacts");
         check(result.UserRecipients.Single(r => r.UserId == 20).FullName == "Usuario 20", "missing IAM user preserves monolith name fallback");
+        check(result.UserRecipients.Single(r => r.UserId == 10).Email == "test@example.com" && result.UserRecipients.Single(r => r.UserId == 20).Email is null,
+            "notification recipients include IAM email and tolerate missing user");
         check(await query.Handle(new GetPatientNotificationRecipientsQuery(9999)) is null, "unknown patient has no recipients");
 
         const string key = "test-background-query-key-with-at-least-32-characters";
@@ -73,7 +75,8 @@ static class NotificationRecipientsChecks
                     : request.Headers.Authorization?.ToString() == "Bearer user-token" && !request.Headers.Contains("X-Foll-Service-Key"),
                     "Care keeps user JWT and background query credentials separate");
             })) { BaseAddress = new Uri("http://iam/") };
-            await new UserInfoGateway(client, new HttpContextAccessor { HttpContext = context }).FindByIdAsync(10);
+            var contact = await new UserInfoGateway(client, new HttpContextAccessor { HttpContext = context }).FindByIdAsync(10);
+            check(contact?.Email == "test@example.com", "Care preserves IAM email for user and background queries");
         }
     }
 
@@ -86,7 +89,7 @@ static class NotificationRecipientsChecks
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             inspect(request);
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new UserInfo(10, "", "Ana", "Perez", "999999999")) });
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new UserInfo(10, "test@example.com", "Ana", "Perez", "999999999")) });
         }
     }
 }

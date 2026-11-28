@@ -24,12 +24,12 @@ public class UserInfoGateway(HttpClient client, IHttpContextAccessor contexts) :
         if (background)
         {
             var recipient = await response.Content.ReadFromJsonAsync<NotificationRecipient>();
-            user = recipient is null ? null : new UserInfo(recipient.UserId, "", recipient.FirstName, recipient.LastName, recipient.PhoneNumber);
+            user = recipient is null ? null : new UserInfo(recipient.UserId, recipient.Email ?? "", recipient.FirstName, recipient.LastName, recipient.PhoneNumber);
         }
         else user = await response.Content.ReadFromJsonAsync<UserInfo>();
         if (user is not null && user.UserId != userId) throw new InvalidOperationException("IAM devolvio otro usuario.");
         return user;
     }
 
-    private sealed record NotificationRecipient(long UserId, string FirstName, string LastName, string? PhoneNumber);
+    private sealed record NotificationRecipient(long UserId, string FirstName, string LastName, string? PhoneNumber, string? Email = null);
 }

@@ -181,7 +181,7 @@ public class PatientQueryService : IPatientQueryService
         {
             var user = await _users.FindByIdAsync(id);
             var name = user is null ? "" : $"{user.FirstName} {user.LastName}".Trim();
-            recipients.Add(new(id, string.IsNullOrWhiteSpace(name) ? $"Usuario {id}" : name, user?.PhoneNumber));
+            recipients.Add(new(id, string.IsNullOrWhiteSpace(name) ? $"Usuario {id}" : name, user?.PhoneNumber, user?.Email));
         }
         return new(patient.PatientId, recipients, patient.EmergencyContacts
             .Where(contact => !string.IsNullOrWhiteSpace(contact.PhoneNumber))
